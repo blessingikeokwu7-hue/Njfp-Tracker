@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NJFP Tracker" />
+  <title>NJFP Stipend &amp; Wants Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23059669'/%3E%3Ctext x='64' y='88' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='74' fill='white'%3E%E2%82%A6%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23059669'/%3E%3Ctext x='64' y='88' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='74' fill='white'%3E%E2%82%A6%3C/text%3E%3C/svg%3E" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            },
+          },
+        },
+      };
+    }
+  </script>
+</head>
+<body class="bg-[#f8fafc] text-slate-900 font-sans antialiased min-h-screen">
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-600 text-white font-bold text-lg shadow-sm shrink-0">₦</span>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">NJFP Stipend &amp; Wants Tracker</h1>
+        </div>
+        <p class="text-sm text-slate-500 mt-1">
+          Track your full stipend pool, already-spent money, and wants with zero double-counting.
+        </p>
+      </div>
+
+      <!-- Header Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="copySyncBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition shadow-sm"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          Copy Sync Code
+        </button>
+
+        <button
+          id="openImportModalBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition shadow-sm"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Import Sync Code
+        </button>
+
+        <button
+          id="openResetModalBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-rose-600 bg-white border border-rose-200 rounded-xl hover:bg-rose-50 transition shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset Defaults
+        </button>
+      </div>
+    </header>
+
+    <!-- Storage Warning Banner (shown only if localStorage is restricted, e.g. content:// viewer) -->
+    <div id="storageNotice" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm flex items-start gap-2.5">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div>
+        <p class="font-semibold">Temporary viewer detected</p>
+        <p class="text-xs text-amber-800 mt-0.5">
+          This file was opened directly from Android storage (content://), where browsers may clear saved data. Host this file on Netlify Drop or GitHub Pages for permanent local saving and a Home Screen shortcut, or use Copy Sync Code to back up your entries.
+        </p>
+      </div>
+    </div>
+
+    <!-- Top KPI Summary Cards (4 Cards + Status Pill) -->
+    <section aria-label="Financial Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <!-- Card 1: Total Pool -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pool</p>
+        <p id="kpiTotalPool" class="text-2xl font-bold text-slate-900 mt-2 tabular-nums">₦831,818</p>
+        <p id="kpiTotalPoolSub" class="text-xs text-slate-500 mt-1.5 tabular-nums">Received: ₦150,000 | Upcoming: ₦681,818</p>
+      </div>
+
+      <!-- Card 2: Already Spent -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Already Spent</p>
+        <p id="kpiAlreadySpent" class="text-2xl font-bold text-rose-600 mt-2 tabular-nums">₦0</p>
+        <p id="kpiCashInHandSub" class="text-xs text-slate-500 mt-1.5 tabular-nums">Cash in Hand Now: ₦150,000</p>
+      </div>
+
+      <!-- Card 3: Budgeted Wants -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Budgeted Wants</p>
+        <p id="kpiBudgetedWants" class="text-2xl font-bold text-indigo-600 mt-2 tabular-nums">₦390,000</p>
+        <p id="kpiWantsSub" class="text-xs text-slate-500 mt-1.5 tabular-nums">1 of 1 included | Buffer: ₦300,000</p>
+      </div>
+
+      <!-- Card 4: Safe-to-Spend Left -->
+      <div id="safeCard" class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm flex flex-col justify-between ring-1 ring-emerald-100">
+        <div class="flex items-start justify-between gap-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Safe-to-Spend Left</p>
+          <span id="budgetStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
+            Safe
+          </span>
+        </div>
+        <p id="kpiSafeToSpend" class="text-2xl font-bold text-emerald-600 mt-2 tabular-nums">+₦141,818</p>
+        <p class="text-xs text-slate-500 mt-1.5">Net pool minus buffer &amp; wants</p>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Dashboard Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column (7 cols): Wants List + Already Spent -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Wants List (Budget or Skip) -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Wants List (Budget or Skip)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Toggle items on or off to see if they fit without cutting into your buffer.</p>
+            </div>
+            <span id="wantsPanelTotal" class="text-sm font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-xl tabular-nums">₦390,000</span>
+          </div>
+
+          <!-- Add Want Form -->
+          <form id="wantForm" class="flex flex-col sm:flex-row gap-2.5 mb-4">
+            <input
+              id="wantNameInput"
+              type="text"
+              placeholder="Item name (e.g. Mini Tablet, Headphones)"
+              required
+              class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+            />
+            <div class="relative sm:w-40">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">₦</span>
+              <input
+                id="wantAmountInput"
+                type="number"
+                min="1"
+                step="any"
+                placeholder="Cost"
+                required
+                class="w-full pl-8 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition tabular-nums"
+              />
+            </div>
+            <button
+              type="submit"
+              class="px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm whitespace-nowrap"
+            >
+              Add Want
+            </button>
+          </form>
+
+          <!-- Wants Items Container -->
+          <div id="wantsList" class="divide-y divide-slate-100"></div>
+        </section>
+
+        <!-- Already Spent -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Already Spent</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Log money already spent from your stipend here. It deducts directly from your Total Pool and Cash in Hand.
+              </p>
+            </div>
+            <span id="spentPanelTotal" class="text-sm font-semibold text-rose-600 bg-rose-50 px-3 py-1 rounded-xl tabular-nums">₦0</span>
+          </div>
+
+          <!-- Add Spent Form -->
+          <form id="spentForm" class="flex flex-col sm:flex-row gap-2.5 mb-4">
+            <input
+              id="spentNameInput"
+              type="text"
+              placeholder="Expense name (e.g. Data, Transport, Food)"
+              required
+              class="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition"
+            />
+            <div class="relative sm:w-40">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-medium">₦</span>
+              <input
+                id="spentAmountInput"
+                type="number"
+                min="1"
+                step="any"
+                placeholder="Amount"
+                required
+                class="w-full pl-8 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition tabular-nums"
+              />
+            </div>
+            <button
+              type="submit"
+              class="px-4 py-2.5 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition shadow-sm whitespace-nowrap"
+            >
+              Add Spent
+            </button>
+          </form>
+
+          <!-- Spent Items Container -->
+          <div id="spentList" class="divide-y divide-slate-100"></div>
+        </section>
+
+      </div>
+
+      <!-- Right Column (5 cols): Visual Breakdown Chart + Settings & Buffer + NJFP Payouts Checklist -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Visual Breakdown Chart -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-bold text-slate-900">Pool Allocation</h2>
+            <span id="chartAllocatedPct" class="text-xs font-semibold text-slate-500 tabular-nums">100% of pool</span>
+          </div>
+
+          <!-- Over-budget Alert Banner (shown only when safeToSpendLeft < 0) -->
+          <div id="overBudgetBanner" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2">
+            <svg class="w-4 h-4 shrink-0 mt-0.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span id="overBudgetBannerText" class="tabular-nums"></span>
+          </div>
+
+          <!-- Doughnut Chart Container with Center Overlay -->
+          <div class="relative h-56 w-full flex items-center justify-center">
+            <canvas id="allocationChart"></canvas>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span id="chartCenterLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Safe-to-Spend</span>
+              <span id="chartCenterValue" class="text-lg sm:text-xl font-bold text-emerald-600 tabular-nums mt-0.5">+₦141,818</span>
+            </div>
+          </div>
+
+          <!-- Transparent Custom Legend with Exact Amounts & % of Total Funding -->
+          <div id="chartLegend" class="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs"></div>
+        </section>
+
+        <!-- Settings & Buffer -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+          <h2 class="text-lg font-bold text-slate-900 mb-4">Settings &amp; Buffer</h2>
+
+          <div class="space-y-4">
+            <!-- Target Buffer -->
+            <div>
+              <label for="targetBufferInput" class="block text-sm font-semibold text-slate-800">
+                Target Buffer (₦)
+              </label>
+              <p class="text-xs text-slate-500 mb-2">Minimum savings cushion to keep untouched after NJFP ends.</p>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-semibold">₦</span>
+                <input
+                  id="targetBufferInput"
+                  type="number"
+                  min="0"
+                  step="5000"
+                  class="w-full pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition tabular-nums"
+                />
+              </div>
+            </div>
+
+            <!-- Extra Cash on Hand -->
+            <div>
+              <label for="extraCashInput" class="block text-sm font-semibold text-slate-800">
+                Extra Cash on Hand (₦)
+              </label>
+              <p class="text-xs text-slate-500 mb-2">Optional prior savings you want to include in your Total Pool.</p>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-semibold">₦</span>
+                <input
+                  id="extraCashInput"
+                  type="number"
+                  min="0"
+                  step="5000"
+                  class="w-full pl-8 pr-4 py-2.5 text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition tabular-nums"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- NJFP Payouts Checklist -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-lg font-bold text-slate-900">NJFP Payouts Checklist</h2>
+            <span id="payoutsProgress" class="text-xs font-semibold text-slate-500 tabular-nums">1 / 6 received</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">
+            Checking off a month moves it from Upcoming to Received without deleting it from your Total Pool. Money only leaves your budget when logged in Already Spent.
+          </p>
+
+          <div id="payoutsList" class="space-y-2.5"></div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"
+  >
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toastMessage">Copied!</span>
+  </div>
+
+  <!-- Import Sync Code Modal -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900">Import Sync Code</h3>
+      <p class="text-xs text-slate-500 mt-1">
+        Paste the sync code copied from your phone or another browser to load your exact entries here.
+      </p>
+      <textarea
+        id="importCodeTextarea"
+        rows="4"
+        placeholder="Paste sync code here..."
+        class="w-full mt-3 p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+      ></textarea>
+      <p id="importErrorMsg" class="hidden text-xs font-medium text-rose-600 mt-2"></p>
+      <div class="flex items-center justify-end gap-2.5 mt-5">
+        <button
+          id="cancelImportBtn"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmImportBtn"
+          type="button"
+          class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition"
+        >
+          Load Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900">Reset to Defaults?</h3>
+      <p class="text-sm text-slate-600 mt-2">
+        This will restore the default 6 NJFP payouts (Nov 2026 received), Phone want (₦390,000), ₦300,000 buffer, and clear logged spent items.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 mt-6">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition"
+        >
+          Yes, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * NJFP Stipend & Wants Tracker (v2)
+     * Zero double-counting accounting model with localStorage persistence and sync code export/import.
+     */
+    const STORAGE_KEY = 'njfp_stipend_tracker_v2';
+    let allocationChartInstance = null;
+    let toastTimer = null;
+
+    // Default initial state
+    function getDefaultState() {
+      return {
+        payouts: [
+          { id: 'nov-2026', month: 'Nov 2026', subtitle: 'Est. Late Dec / Early Jan', amount: 150000, received: true },
+          { id: 'dec-2026', month: 'Dec 2026', subtitle: 'Est. Late Jan / Early Feb', amount: 150000, received: false },
+          { id: 'jan-2027', month: 'Jan 2027', subtitle: 'Est. Late Feb / Early Mar', amount: 150000, received: false },
+          { id: 'feb-2027', month: 'Feb 2027', subtitle: 'Est. Late Mar / Early Apr', amount: 150000, received: false },
+          { id: 'mar-2027', month: 'Mar 2027', subtitle: 'Est. Late Apr / Early May', amount: 150000, received: false },
+          { id: 'apr-2027', month: 'Apr 2027', subtitle: 'Pro-rated (12/22 working days, Est. Late May)', amount: 81818, received: false }
+        ],
+        aprilDays: 12,
+        extraCash: 0,
+        spentExpenses: [],
+        wants: [
+          { id: 'w-phone', name: 'Phone', amount: 390000, included: true }
+        ],
+        targetBuffer: 300000
+      };
+    }
+
+    function normalizeState(raw) {
+      const defaults = getDefaultState();
+      if (!raw || typeof raw !== 'object') return defaults;
+      return {
+        payouts: Array.isArray(raw.payouts) && raw.payouts.length > 0
+          ? raw.payouts.map((p, idx) => ({
+              id: String(p.id || 'p-' + idx),
+              month: String(p.month || 'Month'),
+              subtitle: String(p.subtitle || ''),
+              amount: Math.max(0, Number(p.amount) || 0),
+              received: Boolean(p.received)
+            }))
+          : defaults.payouts,
+        aprilDays: Math.min(22, Math.max(1, Number(raw.aprilDays) || 12)),
+        extraCash: Math.max(0, Number(raw.extraCash) || 0),
+        spentExpenses: Array.isArray(raw.spentExpenses)
+          ? raw.spentExpenses.map((e, idx) => ({
+              id: String(e.id || 's-' + idx),
+              name: String(e.name || 'Expense'),
+              amount: Math.max(0, Number(e.amount) || 0),
+              date: e.date ? String(e.date) : ''
+            }))
+          : [],
+        wants: Array.isArray(raw.wants)
+          ? raw.wants.map((w, idx) => ({
+              id: String(w.id || 'w-' + idx),
+              name: String(w.name || 'Item'),
+              amount: Math.max(0, Number(w.amount) || 0),
+              included: w.included !== false
+            }))
+          : defaults.wants,
+        targetBuffer: Math.max(0, Number(raw.targetBuffer) || 0)
+      };
+    }
+
+    // Check if opened via temporary Android content:// viewer
+    function checkEnvironmentNotice() {
+      const notice = document.getElementById('storageNotice');
+      let storageWorks = true;
+      try {
+        const testKey = '__njfp_storage_test__';
+        localStorage.setItem(testKey, '1');
+        localStorage.removeItem(testKey);
+      } catch (e) {
+        storageWorks = false;
+      }
+      if (!storageWorks || window.location.protocol === 'content:') {
+        notice.classList.remove('hidden');
+      }
+    }
+
+    // Load state safely from localStorage
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return getDefaultState();
+        return normalizeState(JSON.parse(saved));
+      } catch (err) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Storage unavailable in restricted viewer
+      }
+    }
+
+    let state = loadState();
+
+    // Currency formatting
+    function formatNaira(amount) {
+      const rounded = Math.round(Number(amount) || 0);
+      const absStr = Math.abs(rounded).toLocaleString('en-NG');
+      return (rounded < 0 ? '-₦' : '₦') + absStr;
+    }
+
+    function formatSignedNaira(amount) {
+      const rounded = Math.round(Number(amount) || 0);
+      const absStr = Math.abs(rounded).toLocaleString('en-NG');
+      if (rounded > 0) return '+₦' + absStr;
+      if (rounded < 0) return '-₦' + absStr;
+      return '₦0';
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      toastMessage.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    // Sync code encoding & decoding (UTF-8 safe Base64)
+    function encodeSyncCode(data) {
+      const json = JSON.stringify(data);
+      const bytes = new TextEncoder().encode(json);
+      let binary = '';
+      bytes.forEach((b) => { binary += String.fromCharCode(b); });
+      return btoa(binary);
+    }
+
+    function decodeSyncCode(code) {
+      const cleaned = code.trim();
+      const binary = atob(cleaned);
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      const json = new TextDecoder().decode(bytes);
+      return normalizeState(JSON.parse(json));
+    }
+
+    // Core zero double-counting calculations
+    function computeMetrics() {
+      const receivedPayouts = state.payouts
+        .filter((p) => p.received)
+        .reduce((sum, p) => sum + p.amount, 0);
+      const upcomingPayouts = state.payouts
+        .filter((p) => !p.received)
+        .reduce((sum, p) => sum + p.amount, 0);
+
+      const receivedTotal = receivedPayouts + state.extraCash;
+      const totalPool = receivedTotal + upcomingPayouts;
+      const alreadySpent = state.spentExpenses.reduce((sum, e) => sum + e.amount, 0);
+      const cashInHandNow = receivedTotal - alreadySpent;
+
+      const includedWants = state.wants.filter((w) => w.included);
+      const budgetedWants = includedWants.reduce((sum, w) => sum + w.amount, 0);
+      const safeToSpendLeft = totalPool - alreadySpent - state.targetBuffer - budgetedWants;
+
+      return {
+        receivedTotal,
+        upcomingPayouts,
+        totalPool,
+        alreadySpent,
+        cashInHandNow,
+        includedWantsCount: includedWants.length,
+        totalWantsCount: state.wants.length,
+        budgetedWants,
+        safeToSpendLeft
+      };
+    }
+
+    function renderKPIs(m) {
+      document.getElementById('kpiTotalPool').textContent = formatNaira(m.totalPool);
+      document.getElementById('kpiTotalPoolSub').textContent =
+        `Received: ${formatNaira(m.receivedTotal)} | Upcoming: ${formatNaira(m.upcomingPayouts)}`;
+
+      document.getElementById('kpiAlreadySpent').textContent = formatNaira(m.alreadySpent);
+      document.getElementById('kpiCashInHandSub').textContent =
+        `Cash in Hand Now: ${formatNaira(m.cashInHandNow)}`;
+
+      document.getElementById('kpiBudgetedWants').textContent = formatNaira(m.budgetedWants);
+      document.getElementById('kpiWantsSub').textContent =
+        `${m.includedWantsCount} of ${m.totalWantsCount} included | Buffer: ${formatNaira(state.targetBuffer)}`;
+
+      const safeCard = document.getElementById('safeCard');
+      const badge = document.getElementById('budgetStatusBadge');
+      const safeVal = document.getElementById('kpiSafeToSpend');
+      safeVal.textContent = formatSignedNaira(m.safeToSpendLeft);
+
+      if (m.safeToSpendLeft < 0) {
+        safeCard.className = 'bg-white rounded-2xl border border-rose-200 p-5 shadow-sm flex flex-col justify-between ring-1 ring-rose-100';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700';
+        badge.textContent = 'Over Budget';
+        safeVal.className = 'text-2xl font-bold text-rose-600 mt-2 tabular-nums';
+      } else if (m.safeToSpendLeft < 50000) {
+        safeCard.className = 'bg-white rounded-2xl border border-amber-200 p-5 shadow-sm flex flex-col justify-between ring-1 ring-amber-100';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700';
+        badge.textContent = 'Tight';
+        safeVal.className = 'text-2xl font-bold text-amber-600 mt-2 tabular-nums';
+      } else {
+        safeCard.className = 'bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm flex flex-col justify-between ring-1 ring-emerald-100';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700';
+        badge.textContent = 'Safe';
+        safeVal.className = 'text-2xl font-bold text-emerald-600 mt-2 tabular-nums';
+      }
+    }
+
+    function renderWants(m) {
+      document.getElementById('wantsPanelTotal').textContent = formatNaira(m.budgetedWants);
+      const container = document.getElementById('wantsList');
+
+      if (state.wants.length === 0) {
+        container.innerHTML = `
+          <div class="py-6 text-center text-sm text-slate-400">
+            No wants added yet. Add items above to test if they fit your budget.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.wants.map((w) => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input
+              type="checkbox"
+              data-action="toggle-want"
+              data-id="${escapeHtml(w.id)}"
+              ${w.included ? 'checked' : ''}
+              class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+            />
+            <div class="min-w-0">
+              <p class="text-sm font-medium truncate ${w.included ? 'text-slate-900' : 'text-slate-400 line-through'}">
+                ${escapeHtml(w.name)}
+              </p>
+              <p class="text-[11px] ${w.included ? 'text-indigo-600 font-medium' : 'text-slate-400'}">
+                ${w.included ? 'Included in budget' : 'Skipped for now'}
+              </p>
+            </div>
+          </label>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="text-sm font-semibold tabular-nums ${w.included ? 'text-slate-900' : 'text-slate-400 line-through'}">
+              ${formatNaira(w.amount)}
+            </span>
+            <button
+              type="button"
+              data-action="delete-want"
+              data-id="${escapeHtml(w.id)}"
+              title="Remove item"
+              class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSpent(m) {
+      document.getElementById('spentPanelTotal').textContent = formatNaira(m.alreadySpent);
+      const container = document.getElementById('spentList');
+
+      if (state.spentExpenses.length === 0) {
+        container.innerHTML = `
+          <div class="py-6 text-center text-sm text-slate-400">
+            Nothing logged yet. Add expenses as you spend from your stipend.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.spentExpenses.map((e) => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-900 truncate">${escapeHtml(e.name)}</p>
+            ${e.date ? `<p class="text-[11px] text-slate-400">${escapeHtml(e.date)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="text-sm font-semibold text-rose-600 tabular-nums">-${formatNaira(e.amount)}</span>
+            <button
+              type="button"
+              data-action="delete-spent"
+              data-id="${escapeHtml(e.id)}"
+              title="Delete expense"
+              class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPayouts() {
+      const receivedCount = state.payouts.filter((p) => p.received).length;
+      document.getElementById('payoutsProgress').textContent = `${receivedCount} / ${state.payouts.length} received`;
+
+      const container = document.getElementById('payoutsList');
+      container.innerHTML = state.payouts.map((p) => {
+        const isApril = p.id === 'apr-2027';
+        return `
+          <div class="p-3 rounded-xl border transition ${p.received ? 'bg-emerald-50/60 border-emerald-200/80' : 'bg-slate-50/70 border-slate-200/70'}">
+            <div class="flex items-start justify-between gap-3">
+              <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                <input
+                  type="checkbox"
+                  data-action="toggle-payout"
+                  data-id="${escapeHtml(p.id)}"
+                  ${p.received ? 'checked' : ''}
+                  class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold text-slate-900">${escapeHtml(p.month)}</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.received ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200/80 text-slate-600'}">
+                      ${p.received ? 'Received' : 'Upcoming'}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(p.subtitle)}</p>
+                </div>
+              </label>
+              <span class="text-sm font-bold tabular-nums shrink-0 ${p.received ? 'text-emerald-700' : 'text-slate-700'}">
+                ${formatNaira(p.amount)}
+              </span>
+            </div>
+            ${isApril ? `
+              <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2 text-xs">
+                <label for="aprilDaysInput" class="text-slate-600 font-medium">April working days (out of 22):</label>
+                <input
+                  id="aprilDaysInput"
+                  type="number"
+                  min="1"
+                  max="22"
+                  value="${state.aprilDays}"
+                  class="w-16 px-2 py-1 text-right text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const aprilInput = document.getElementById('aprilDaysInput');
+      if (aprilInput) {
+        aprilInput.addEventListener('change', (e) => {
+          const days = Math.min(22, Math.max(1, parseInt(e.target.value, 10) || 12));
+          state.aprilDays = days;
+          const apr = state.payouts.find((p) => p.id === 'apr-2027');
+          if (apr) {
+            apr.amount = Math.round((days / 22) * 150000);
+            apr.subtitle = `Pro-rated (${days}/22 working days, Est. Late May)`;
+          }
+          saveState();
+          renderAll();
+        });
+      }
+    }
+
+    function renderChart(m) {
+      const totalCommitted = m.alreadySpent + m.budgetedWants + state.targetBuffer;
+      const pctCommitted = m.totalPool > 0 ? Math.round((totalCommitted / m.totalPool) * 100) : 0;
+
+      const pctEl = document.getElementById('chartAllocatedPct');
+      const overBanner = document.getElementById('overBudgetBanner');
+      const overText = document.getElementById('overBudgetBannerText');
+      const centerLabel = document.getElementById('chartCenterLabel');
+      const centerValue = document.getElementById('chartCenterValue');
+
+      if (m.safeToSpendLeft < 0) {
+        pctEl.textContent = `${pctCommitted}% of pool`;
+        pctEl.className = 'text-xs font-semibold text-rose-600 tabular-nums';
+        overBanner.classList.remove('hidden');
+        overText.textContent = `Over budget by ${formatNaira(Math.abs(m.safeToSpendLeft))}. Uncheck a want or adjust your buffer to stay within your pool.`;
+        centerLabel.textContent = 'Over Budget';
+        centerValue.textContent = formatSignedNaira(m.safeToSpendLeft);
+        centerValue.className = 'text-lg sm:text-xl font-bold text-rose-600 tabular-nums mt-0.5';
+      } else {
+        pctEl.textContent = `${pctCommitted}% allocated`;
+        pctEl.className = 'text-xs font-semibold text-slate-500 tabular-nums';
+        overBanner.classList.add('hidden');
+        centerLabel.textContent = 'Safe-to-Spend';
+        centerValue.textContent = formatSignedNaira(m.safeToSpendLeft);
+        centerValue.className = m.safeToSpendLeft < 50000
+          ? 'text-lg sm:text-xl font-bold text-amber-600 tabular-nums mt-0.5'
+          : 'text-lg sm:text-xl font-bold text-emerald-600 tabular-nums mt-0.5';
+      }
+
+      const safePositive = Math.max(0, m.safeToSpendLeft);
+      const segments = [
+        { label: 'Already Spent', value: m.alreadySpent, color: '#e11d48' },
+        { label: 'Budgeted Wants', value: m.budgetedWants, color: '#4f46e5' },
+        { label: 'Target Buffer', value: state.targetBuffer, color: '#f59e0b' },
+        { label: 'Safe-to-Spend Left', value: safePositive, color: '#10b981' }
+      ];
+
+      // Render custom transparent legend
+      const legendEl = document.getElementById('chartLegend');
+      legendEl.innerHTML = segments.map((seg) => {
+        const pct = m.totalPool > 0 ? ((seg.value / m.totalPool) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${seg.color}"></span>
+              <span class="text-slate-600 font-medium truncate">${seg.label}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 tabular-nums">
+              <span class="font-semibold text-slate-900">${formatNaira(seg.value)}</span>
+              <span class="text-slate-400 w-11 text-right">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Chart.js doughnut if available
+      if (typeof Chart === 'undefined') return;
+      const ctx = document.getElementById('allocationChart').getContext('2d');
+      const chartData = segments.map((s) => s.value);
+      const chartColors = segments.map((s) => s.color);
+      const chartLabels = segments.map((s) => s.label);
+
+      const allZero = chartData.every((v) => v <= 0);
+      const displayData = allZero ? [1] : chartData;
+      const displayColors = allZero ? ['#e2e8f0'] : chartColors;
+      const displayLabels = allZero ? ['No Funds'] : chartLabels;
+
+      if (allocationChartInstance) {
+        allocationChartInstance.data.labels = displayLabels;
+        allocationChartInstance.data.datasets[0].data = displayData;
+        allocationChartInstance.data.datasets[0].backgroundColor = displayColors;
+        allocationChartInstance.update('none');
+      } else {
+        allocationChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: displayLabels,
+            datasets: [{
+              data: displayData,
+              backgroundColor: displayColors,
+              borderWidth: 2,
+              borderColor: '#ffffff',
+              hoverOffset: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: !allZero,
+                callbacks: {
+                  label: (context) => ` ${context.label}: ${formatNaira(context.raw)}`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function syncSettingsInputs() {
+      const bufInput = document.getElementById('targetBufferInput');
+      const extraInput = document.getElementById('extraCashInput');
+      if (document.activeElement !== bufInput) bufInput.value = state.targetBuffer;
+      if (document.activeElement !== extraInput) extraInput.value = state.extraCash;
+    }
+
+    function renderAll() {
+      const metrics = computeMetrics();
+      renderKPIs(metrics);
+      renderWants(metrics);
+      renderSpent(metrics);
+      renderPayouts();
+      renderChart(metrics);
+      syncSettingsInputs();
+    }
+
+    // Event Listeners
+    document.getElementById('wantForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('wantNameInput');
+      const amountInput = document.getElementById('wantAmountInput');
+      const name = nameInput.value.trim();
+      const amount = Number(amountInput.value);
+      if (!name || !amount || amount <= 0) return;
+
+      state.wants.push({
+        id: 'w-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name,
+        amount: Math.round(amount),
+        included: true
+      });
+      nameInput.value = '';
+      amountInput.value = '';
+      saveState();
+      renderAll();
+      showToast('Added to Wants List');
+    });
+
+    document.getElementById('wantsList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action="delete-want"]');
+      if (btn) {
+        const id = btn.getAttribute('data-id');
+        state.wants = state.wants.filter((w) => w.id !== id);
+        saveState();
+        renderAll();
+        showToast('Want removed');
+      }
+    });
+
+    document.getElementById('wantsList').addEventListener('change', (e) => {
+      const input = e.target.closest('[data-action="toggle-want"]');
+      if (input) {
+        const id = input.getAttribute('data-id');
+        const want = state.wants.find((w) => w.id === id);
+        if (want) {
+          want.included = input.checked;
+          saveState();
+          renderAll();
+        }
+      }
+    });
+
+    document.getElementById('spentForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('spentNameInput');
+      const amountInput = document.getElementById('spentAmountInput');
+      const name = nameInput.value.trim();
+      const amount = Number(amountInput.value);
+      if (!name || !amount || amount <= 0) return;
+
+      const today = new Date().toLocaleDateString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+
+      state.spentExpenses.unshift({
+        id: 's-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        name,
+        amount: Math.round(amount),
+        date: today
+      });
+      nameInput.value = '';
+      amountInput.value = '';
+      saveState();
+      renderAll();
+      showToast('Expense logged');
+    });
+
+    document.getElementById('spentList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action="delete-spent"]');
+      if (btn) {
+        const id = btn.getAttribute('data-id');
+        state.spentExpenses = state.spentExpenses.filter((s) => s.id !== id);
+        saveState();
+        renderAll();
+        showToast('Expense deleted');
+      }
+    });
+
+    document.getElementById('payoutsList').addEventListener('change', (e) => {
+      const input = e.target.closest('[data-action="toggle-payout"]');
+      if (input) {
+        const id = input.getAttribute('data-id');
+        const payout = state.payouts.find((p) => p.id === id);
+        if (payout) {
+          payout.received = input.checked;
+          saveState();
+          renderAll();
+        }
+      }
+    });
+
+    document.getElementById('targetBufferInput').addEventListener('input', (e) => {
+      state.targetBuffer = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('extraCashInput').addEventListener('input', (e) => {
+      state.extraCash = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      renderAll();
+    });
+
+    // Copy Sync Code
+    document.getElementById('copySyncBtn').addEventListener('click', async () => {
+      const code = encodeSyncCode(state);
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('Sync code copied!');
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Sync code copied!');
+      }
+    });
+
+    // Import Modal
+    const importModal = document.getElementById('importModal');
+    const importCodeTextarea = document.getElementById('importCodeTextarea');
+    const importErrorMsg = document.getElementById('importErrorMsg');
+
+    function closeImportModal() {
+      importModal.classList.add('hidden');
+      importModal.classList.remove('flex');
+      importErrorMsg.classList.add('hidden');
+    }
+
+    document.getElementById('openImportModalBtn').addEventListener('click', () => {
+      importCodeTextarea.value = '';
+      importErrorMsg.classList.add('hidden');
+      importModal.classList.remove('hidden');
+      importModal.classList.add('flex');
+      importCodeTextarea.focus();
+    });
+
+    document.getElementById('cancelImportBtn').addEventListener('click', closeImportModal);
+    importModal.addEventListener('click', (e) => {
+      if (e.target === importModal) closeImportModal();
+    });
+
+    document.getElementById('confirmImportBtn').addEventListener('click', () => {
+      try {
+        const decoded = decodeSyncCode(importCodeTextarea.value);
+        state = decoded;
+        saveState();
+        renderAll();
+        closeImportModal();
+        showToast('Data imported successfully!');
+      } catch (err) {
+        importErrorMsg.textContent = 'Invalid sync code. Please check that you copied the full code.';
+        importErrorMsg.classList.remove('hidden');
+      }
+    });
+
+    // Reset Modal
+    const resetModal = document.getElementById('resetModal');
+
+    function closeResetModal() {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    }
+
+    document.getElementById('openResetModalBtn').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+
+    document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) closeResetModal();
+    });
+
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state = getDefaultState();
+      saveState();
+      renderAll();
+      closeResetModal();
+      showToast('Reset to defaults');
+    });
+
+    // Initialize
+    checkEnvironmentNotice();
+    renderAll();
+  </script>
+</body>
+</html>
